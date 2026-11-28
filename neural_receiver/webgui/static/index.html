@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sionna RK 神经网络接收机实时性能与参数监控">
+  <title>NRX Monitor · Sionna RK</title><link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+<aside class="sidebar">
+  <a class="brand" href="#overview"><span class="brand-icon">N</span><span>SIONNA <b>RK</b><small>RADIO INTELLIGENCE</small></span></a>
+  <div class="nav-label">接收机工作台</div>
+  <nav aria-label="主导航"><a class="nav-active" href="#overview">◉ <span>实时概览</span></a><a href="#performance">▥ <span>性能趋势</span></a><a href="#parameters">⚙ <span>运行参数</span></a><a href="#diagnostics">≡ <span>诊断日志</span></a></nav>
+  <div class="sidebar-bottom"><span class="tiny-label">数据接入</span><strong id="container-name">oai-gnb</strong><p>Docker 日志 · 进程映射<br>NVIDIA GPU 遥测</p><div class="readonly">只读监控</div></div>
+</aside>
+<main id="overview">
+  <header><div><div class="eyebrow">5G NR / UPLINK / NEURAL RECEIVER</div><h1>神经网络接收机 <span>NRX</span></h1><p class="subtitle">从无线链路到神经网络推理，观察真实运行表现。</p></div><div class="header-status"><span id="connection" class="pill">正在连接</span><span id="updated">等待首次采集</span></div></header>
+  <div class="toolbar"><div class="toolbar-left"><span class="live-dot"></span><strong>实时遥测</strong><span class="divider"></span><label for="ue-select">UE</label><select id="ue-select"><option value="">等待 UE</option></select><label for="window">时间范围</label><select id="window"><option value="60">最近 1 分钟</option><option value="300" selected>最近 5 分钟</option><option value="900">最近 15 分钟</option></select></div><div class="actions"><button id="pause">暂停刷新</button><button id="export">导出 JSON</button><button id="csv" class="primary">导出 CSV</button></div></div>
+  <section id="status-banner" class="status-banner"><div class="status-symbol">◈</div><div><div class="status-heading"><strong id="receiver-state">正在读取接收机状态</strong><span id="library-status" class="tag">等待确认</span></div><p id="receiver-reason">正在连接本机的基站容器。</p></div><div class="banner-meta"><span>配置模式</span><strong id="configured-mode">—</strong></div></section>
+  <div id="alerts" class="alerts" role="status" aria-live="polite"></div>
+  <section class="kpi-grid" aria-label="关键指标">
+    <article class="kpi"><div class="kpi-label">NRX 平均处理时延 <span class="accent">μs</span></div><strong id="latency">—</strong><div class="kpi-footer">包含输入预处理与输出转换</div></article>
+    <article class="kpi"><div class="kpi-label">NRX 推理速率 <span class="accent">次/s</span></div><strong id="inference-rate">—</strong><div class="kpi-footer" id="prb-rate">PRB 处理速率 —</div></article>
+    <article class="kpi"><div class="kpi-label">UE 上行吞吐量 <span class="accent">Mbps</span></div><strong id="throughput">—</strong><div class="kpi-footer">MAC RX 字节增量 / 日志间隔</div></article>
+    <article class="kpi"><div class="kpi-label">上行 BLER <span class="accent">%</span></div><strong id="bler">—</strong><div class="kpi-footer">OAI 上报的 UL BLER</div></article>
+    <article class="kpi"><div class="kpi-label">PUSCH SNR <span class="accent">dB</span></div><strong id="snr">—</strong><div class="kpi-footer" id="modulation">MCS — / 调制 —</div></article>
+    <article class="kpi"><div class="kpi-label">GPU 利用率 <span class="accent">%</span></div><strong id="gpu-util">—</strong><div class="kpi-footer" id="gpu-name">等待 GPU 遥测</div></article>
+  </section>
+  <section id="performance"><div class="section-title"><h2>性能趋势</h2><span>2 秒刷新 · 缺失数据保留为空</span></div><div class="chart-grid">
+    <article class="panel chart-panel"><div class="panel-heading"><div><h3>NRX 处理时延</h3><p>日志窗口平均值 · μs</p></div><span class="legend"><i></i>NRX</span></div><div id="latency-chart" class="chart"></div></article>
+    <article class="panel chart-panel"><div class="panel-heading"><div><h3>UE 上行吞吐量</h3><p>MAC 层接收速率 · Mbps</p></div><span class="legend blue"><i></i>UL</span></div><div id="throughput-chart" class="chart"></div></article>
+    <article class="panel chart-panel"><div class="panel-heading"><div><h3>上行块错误率</h3><p>当前 UE · %</p></div><span class="legend amber"><i></i>BLER</span></div><div id="bler-chart" class="chart"></div></article>
+    <article class="panel chart-panel"><div class="panel-heading"><div><h3>接收信号质量</h3><p>PUSCH SNR · dB</p></div><span class="legend violet"><i></i>SNR</span></div><div id="snr-chart" class="chart"></div></article>
+  </div></section>
+  <section id="parameters"><div class="section-title"><h2>运行参数与链路</h2><span>区分磁盘配置、进程实测与源码约束</span></div>
+  <div class="parameter-grid"><article class="panel"><div class="panel-heading"><h3>接收机配置</h3><span class="tag">只读</span></div><dl id="receiver-params" class="params"></dl><div class="command-box"><span>GNB_EXTRA_OPTIONS · 磁盘配置</span><code id="extra-options">—</code><button id="copy">复制参数</button></div></article>
+  <article class="panel"><div class="panel-heading"><h3>无线与计算资源</h3><span id="health" class="tag">—</span></div><dl id="radio-params" class="params"></dl><div class="resource-footer" id="gpu-details">—</div></article></div>
+  <article class="panel ue-panel"><div class="panel-heading"><h3>上行 UE 与最近连接</h3><span id="ue-count">0 个活跃 UE</span></div><div class="table-scroll"><table><thead><tr><th>RNTI</th><th>接收路径¹</th><th>MCS / Qm</th><th>PRB</th><th>UL BLER</th><th>SNR</th><th>UL Mbps</th><th>HARQ 轮次²</th><th>UL 错误 / DTX</th><th>最近观测</th></tr></thead><tbody id="ue-table"></tbody></table></div><p class="table-note">¹ 根据 Qm 推断的接收路径；NRX 总体执行状态以推理日志为准。 ² 累计初传 / 重传次数，非实时错误率。释放连接后保留最近 24 小时记录（最多 128 条），实时指标置空；历史 RNTI 不代表当前在线设备。</p></article>
+  <div class="pipeline"><span>USRP / IQ</span><b>›</b><span>OFDM 资源栅格</span><b>›</b><span class="pipeline-nrx">16-QAM · TensorRT NRX</span><b>›</b><span>LLR</span><b>›</b><span>LDPC / CRC</span><small>QPSK 使用传统接收路径</small></div>
+  </section>
+  <section id="diagnostics"><div class="section-title"><h2>诊断日志</h2><label class="log-search">筛选 <input id="log-filter" placeholder="NRX / TensorRT / RNTI…" type="search"></label></div><article class="panel logs-panel"><div class="panel-heading"><span>接收机与上行统计 · 最近 120 条</span><span id="log-age">等待日志</span></div><div id="logs" class="logs" role="log" aria-label="接收机日志"></div></article></section>
+  <footer><span>SIONNA RK <b>/</b> NEURAL RECEIVER OBSERVATORY</span><span>实时数据来自本机 · 不修改基站参数 · 不触发重启</span></footer>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>
